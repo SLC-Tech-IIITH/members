@@ -288,6 +288,26 @@ async def pendingMembers(info: Info) -> list[MemberType]:
 
 
 @strawberry.field
+async def pendingMembersCount(info: Info) -> int:
+    """Return the count of members with at least one pending role for CC/SLO."""
+    user = info.context.user
+    if user is None or user["role"] not in ["cc", "slo"]:
+        raise GraphQLError("Not Authenticated")
+
+    return await membersdb.count_documents(
+        {
+            "roles": {
+                "$elemMatch": {
+                    "deleted": {"$ne": True},
+                    "approved": False,
+                    "rejected": {"$ne": True},
+                }
+            }
+        }
+    )
+
+
+@strawberry.field
 async def downloadMembersData(
     details: MemberInputDataReportDetails, info: Info
 ) -> MemberCSVResponse:
@@ -519,5 +539,6 @@ queries = [
     members,
     currentMembers,
     pendingMembers,
+    pendingMembersCount,
     downloadMembersData,
 ]
